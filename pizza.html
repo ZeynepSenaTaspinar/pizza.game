@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizza Maker Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff6b6b, #ffa500);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #d32f2f;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .score {
+            color: #4caf50;
+        }
+
+        .timer {
+            color: #f44336;
+        }
+
+        .pizza-area {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .pizza-container {
+            flex: 1;
+            text-align: center;
+        }
+
+        .pizza-base {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: #deb887;
+            border: 8px solid #cd853f;
+            margin: 0 auto 20px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .pizza-base:hover {
+            transform: scale(1.05);
+        }
+
+        .pizza-base.has-sauce {
+            background: #dc143c;
+        }
+
+        .pizza-base.has-cheese {
+            background: #fff8dc;
+            box-shadow: inset 0 0 20px rgba(255, 255, 0, 0.3);
+        }
+
+        .topping {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .pepperoni {
+            width: 25px;
+            height: 25px;
+            background: #8b0000;
+            border: 2px solid #654321;
+        }
+
+        .mushroom {
+            width: 20px;
+            height: 20px;
+            background: #daa520;
+            border: 2px solid #b8860b;
+        }
+
+        .olive {
+            width: 15px;
+            height: 15px;
+            background: #2f4f2f;
+            border: 2px solid #1c3a1c;
+        }
+
+        .ingredients {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .ingredient-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .ingredient-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .sauce-btn { background: #dc143c; }
+        .cheese-btn { background: #ffd700; }
+        .pepperoni-btn { background: #8b0000; }
+        .mushroom-btn { background: #daa520; }
+        .olive-btn { background: #556b2f; }
+
+        .order-section {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .order-title {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .order-details {
+            font-size: 1.1em;
+            color: #666;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .serve-btn {
+            background: #4caf50;
+            color: white;
+        }
+
+        .clear-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .message {
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            min-height: 40px;
+        }
+
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+
+        @media (max-width: 768px) {
+            .pizza-area {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .pizza-base {
+                width: 200px;
+                height: 200px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🍕 Pizza Maker Game 🍕</h1>
+        
+        <div class="game-info">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="timer">Time: <span id="timer">60</span>s</div>
+        </div>
+
+        <div class="order-section">
+            <div class="order-title">📋 Current Order:</div>
+            <div class="order-details" id="currentOrder">Click "New Order" to start!</div>
+        </div>
+
+        <div class="pizza-area">
+            <div class="pizza-container">
+                <h3>Your Pizza</h3>
+                <div class="pizza-base" id="pizza"></div>
+            </div>
+        </div>
+
+        <div class="ingredients">
+            <button class="ingredient-btn sauce-btn" onclick="addIngredient('sauce')">🍅 Sauce</button>
+            <button class="ingredient-btn cheese-btn" onclick="addIngredient('cheese')">🧀 Cheese</button>
+            <button class="ingredient-btn pepperoni-btn" onclick="addIngredient('pepperoni')">🍖 Pepperoni</button>
+            <button class="ingredient-btn mushroom-btn" onclick="addIngredient('mushroom')">🍄 Mushroom</button>
+            <button class="ingredient-btn olive-btn" onclick="addIngredient('olive')">🫒 Olives</button>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn serve-btn" onclick="servePizza()">🍽️ Serve Pizza</button>
+            <button class="control-btn clear-btn" onclick="clearPizza()">🗑️ Clear Pizza</button>
+            <button class="control-btn" onclick="newOrder()" style="background: #2196f3; color: white;">📝 New Order</button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = false;
+        let currentPizza = {
+            sauce: false,
+            cheese: false,
+            pepperoni: 0,
+            mushroom: 0,
+            olive: 0
+        };
+        let currentOrder = {};
+        let timer;
+
+        const orders = [
+            { sauce: true, cheese: true, pepperoni: 3, mushroom: 0, olive: 0, name: "Classic Pepperoni" },
+            { sauce: true, cheese: true, pepperoni: 0, mushroom: 2, olive: 2, name: "Veggie Supreme" },
+            { sauce: true, cheese: true, pepperoni: 2, mushroom: 1, olive: 1, name: "Meat Lovers" },
+            { sauce: true, cheese: true, pepperoni: 1, mushroom: 3, olive: 0, name: "Mushroom Delight" },
+            { sauce: true, cheese: true, pepperoni: 0, mushroom: 0, olive: 4, name: "Olive Special" }
+        ];
+
+        function startGame() {
+            gameActive = true;
+            score = 0;
+            timeLeft = 60;
+            updateDisplay();
+            newOrder();
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timer);
+            showMessage(`Game Over! Final Score: ${score}`, 'info');
+            document.getElementById('currentOrder').textContent = 'Game Over! Click "New Order" to play again.';
+        }
+
+        function newOrder() {
+            if (!gameActive) {
+                startGame();
+                return;
+            }
+            
+            currentOrder = orders[Math.floor(Math.random() * orders.length)];
+            displayOrder();
+            clearPizza();
+            showMessage('New order received! Make the pizza as requested.', 'info');
+        }
+
+        function displayOrder() {
+            let orderText = `${currentOrder.name}: `;
+            let ingredients = [];
+            
+            if (currentOrder.sauce) ingredients.push('Sauce');
+            if (currentOrder.cheese) ingredients.push('Cheese');
+            if (currentOrder.pepperoni > 0) ingredients.push(`${currentOrder.pepperoni} Pepperoni`);
+            if (currentOrder.mushroom > 0) ingredients.push(`${currentOrder.mushroom} Mushrooms`);
+            if (currentOrder.olive > 0) ingredients.push(`${currentOrder.olive} Olives`);
+            
+            orderText += ingredients.join(', ');
+            document.getElementById('currentOrder').textContent = orderText;
+        }
+
+        function addIngredient(ingredient) {
+            if (!gameActive) {
+                showMessage('Click "New Order" to start playing!', 'info');
+                return;
+            }
+
+            const pizza = document.getElementById('pizza');
+            
+            if (ingredient === 'sauce') {
+                currentPizza.sauce = true;
+                pizza.classList.add('has-sauce');
+            } else if (ingredient === 'cheese') {
+                if (currentPizza.sauce) {
+                    currentPizza.cheese = true;
+                    pizza.classList.add('has-cheese');
+                } else {
+                    showMessage('Add sauce first!', 'error');
+                    return;
+                }
+            } else {
+                if (!currentPizza.cheese) {
+                    showMessage('Add sauce and cheese first!', 'error');
+                    return;
+                }
+                
+                currentPizza[ingredient]++;
+                addToppingVisual(ingredient);
+            }
+        }
+
+        function addToppingVisual(toppingType) {
+            const pizza = document.getElementById('pizza');
+            const topping = document.createElement('div');
+            topping.className = `topping ${toppingType}`;
+            
+            // Random position within the pizza circle
+            const angle = Math.random() * 2 * Math.PI;
+            const radius = Math.random() * 80 + 20; // 20-100px from center
+            const x = Math.cos(angle) * radius + 125; // 125 is half of pizza width
+            const y = Math.sin(angle) * radius + 125;
+            
+            topping.style.left = x + 'px';
+            topping.style.top = y + 'px';
+            
+            pizza.appendChild(topping);
+        }
+
+        function clearPizza() {
+            currentPizza = {
+                sauce: false,
+                cheese: false,
+                pepperoni: 0,
+                mushroom: 0,
+                olive: 0
+            };
+            
+            const pizza = document.getElementById('pizza');
+            pizza.className = 'pizza-base';
+            pizza.innerHTML = '';
+        }
+
+        function servePizza() {
+            if (!gameActive) {
+                showMessage('Click "New Order" to start playing!', 'info');
+                return;
+            }
+
+            if (Object.keys(currentOrder).length === 0) {
+                showMessage('No order to serve! Click "New Order" first.', 'error');
+                return;
+            }
+
+            let correct = true;
+            let feedback = [];
+
+            // Check each ingredient
+            if (currentPizza.sauce !== currentOrder.sauce) {
+                correct = false;
+                feedback.push(currentOrder.sauce ? 'Missing sauce!' : 'Too much sauce!');
+            }
+            
+            if (currentPizza.cheese !== currentOrder.cheese) {
+                correct = false;
+                feedback.push(currentOrder.cheese ? 'Missing cheese!' : 'Too much cheese!');
+            }
+            
+            if (currentPizza.pepperoni !== currentOrder.pepperoni) {
+                correct = false;
+                feedback.push(`Wrong pepperoni count! Need ${currentOrder.pepperoni}, got ${currentPizza.pepperoni}`);
+            }
+            
+            if (currentPizza.mushroom !== currentOrder.mushroom) {
+                correct = false;
+                feedback.push(`Wrong mushroom count! Need ${currentOrder.mushroom}, got ${currentPizza.mushroom}`);
+            }
+            
+            if (currentPizza.olive !== currentOrder.olive) {
+                correct = false;
+                feedback.push(`Wrong olive count! Need ${currentOrder.olive}, got ${currentPizza.olive}`);
+            }
+
+            if (correct) {
+                score += 100;
+                showMessage('Perfect! Customer is happy! 🎉', 'success');
+                setTimeout(newOrder, 2000);
+            } else {
+                score = Math.max(0, score - 25);
+                showMessage('Not quite right: ' + feedback.join(' '), 'error');
+            }
+            
+            updateDisplay();
+        }
+
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('timer').textContent = timeLeft;
+        }
+
+        // Initialize display
+        updateDisplay();
+        showMessage('Welcome to Pizza Maker! Click "New Order" to start playing!', 'info');
+    </script>
+</body>
+</html>
